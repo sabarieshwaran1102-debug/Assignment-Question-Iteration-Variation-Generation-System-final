@@ -1,0 +1,74 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${API_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Connect to the existing Ollama instance running on Windows.
+      # Uses DOCKER_LOCAL_BASE_URL so host .env's 127.0.0.1:11434 does not override container routing.
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LOCAL_MODEL: ${LOCAL_MODEL:-qwen3:4b}
+      LOCAL_BASE_URL: ${DOCKER_LOCAL_BASE_URL:-http://host.docker.internal:11434}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-180.0}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-3}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text:latest}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-768}
+      EMBEDDING_TIMEOUT: ${EMBEDDING_TIMEOUT:-60.0}
+      # Persistent SQLite DB (including WAL/SHM) and ChromaDB paths inside /app/data.
+      DB_PATH: /app/data/amigo.db
+      CHROMA_PERSIST_DIR: /app/data/chroma
+      CORS_ORIGINS: ${DOCKER_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      SECRET_KEY: ${SECRET_KEY:-}
+      TOKEN_TTL_MINUTES: ${TOKEN_TTL_MINUTES:-480}
+      MAX_REQUEST_BODY_BYTES: ${MAX_REQUEST_BODY_BYTES:-2097152}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-false}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+      DUPLICATE_THRESHOLD: ${DUPLICATE_THRESHOLD:-0.85}
+      EQUIVALENCE_TOLERANCE: ${EQUIVALENCE_TOLERANCE:-0.25}
+      MAX_REGENERATION_ATTEMPTS: ${MAX_REGENERATION_ATTEMPTS:-12}
+    volumes:
+      # Bind-mount the existing project data directory to preserve amigo.db,
+      # amigo.db-wal, amigo.db-shm, chroma/, and fine_tuning_dataset.jsonl.
+      - ./data:/app/data
+      # Keep Markdown knowledge base documents read-only inside the container.
+      - ./data/knowledge_base:/app/data/knowledge_base:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - amypo
+
+  frontend:
+    build:
+      context: .
+      dockerfile: FRONTEND/Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - amypo
+
+networks:
+  amypo:
+    driver: bridge

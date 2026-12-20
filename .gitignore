@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Local model / generated files
+models/*
+!models/README.md
+
+# Runtime / temporary data
+scratch/
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python package build artifacts
+*.egg-info/
+
+# Generated output files
+/assessment.json
+/output.json
+/variations.csv
+/variations.json
+
+# Generated evaluation reports
+/data/evaluation_report.json
+# Local ChromaDB databases
+/data/chroma/
+/data/chroma_test/
+/data/chroma_knowledge_test/
+# Persistent AMYPO RAG knowledge database
+/data/chroma/
+# Generated and local files
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/backups/
+data/fine_tuning_dataset.jsonl
+build/
+test-results/
+benchmark-60*.json
+benchmark_60_result.json
+
+# Frontend generated files
+FRONTEND/node_modules/
+FRONTEND/dist/
+FRONTEND/.vite/
+
+
+# Local backup files
+*.backup
+
+# Internal project notes
+MEMORY.md

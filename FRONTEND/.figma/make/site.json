@@ -1,0 +1,11 @@
+{
+  "title": "AMYPO — Learning Intelligence",
+  "description": "Premium academic question iteration, variation generation, assessment building, and evidence-grounded verification workspace.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
